@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>BellaDolls · Позиции в поиске</title>
+<style>body{background:#f4f6f2;color:#1b332a;font:16px/1.5 system-ui,sans-serif;max-width:48rem;margin:10vh auto;padding:1rem}h1{font:2.4rem Georgia,serif}</style></head>
+<body><h1>BellaDolls</h1><p id="status" role="status">Открываем отчёт…</p>
+<script>
+async function openReport() {
+  const packedKey = location.hash.slice(1);
+  const status = document.getElementById('status');
+  if (!packedKey) {
+    status.textContent = 'Для просмотра откройте полную ссылку на отчёт.';
+    return;
+  }
+  try {
+    const bytes = Uint8Array.from(atob(packedKey.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+    const response = await fetch('./report.bin');
+    if (!response.ok) throw new Error('load');
+    const data = new Uint8Array(await response.arrayBuffer());
+    const report = await crypto.subtle.decrypt({name:'AES-GCM', iv:data.subarray(0,12)}, key, data.subarray(12));
+    document.open();
+    document.write(new TextDecoder().decode(report));
+    document.close();
+  } catch {
+    status.textContent = 'Не удалось открыть отчёт. Проверьте подключение и полноту ссылки.';
+  }
+}
+openReport();
+</script></body></html>
